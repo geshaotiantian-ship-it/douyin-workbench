@@ -1,0 +1,416 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0d0f14">
+<title>抖音号工作台</title>
+<style>
+:root{
+  --bg:#0b0d12; --panel:#141821; --panel2:#1a1f2a; --line:#252b38;
+  --fg:#e9edf5; --dim:#8b95a7; --dim2:#5f6a7d;
+  --cyan:#25f4ee; --red:#fe2c55; --ok:#3ddc97; --warn:#f0b429;
+  --r:14px;
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;background:var(--bg);color:var(--fg)}
+body{
+  font:15px/1.55 -apple-system,BlinkMacSystemFont,"PingFang SC","Noto Sans CJK SC",system-ui,sans-serif;
+  padding:18px 14px calc(28px + env(safe-area-inset-bottom));
+  max-width:760px;margin:0 auto;
+}
+header{display:flex;align-items:baseline;gap:8px;margin-bottom:3px}
+h1{font-size:18px;margin:0;letter-spacing:.3px;font-weight:700}
+h1 em{
+  font-style:normal;
+  background:linear-gradient(100deg,var(--cyan),#42a5f5 45%,var(--red));
+  -webkit-background-clip:text;background-clip:text;color:transparent;
+}
+.hint{color:var(--dim2);font-size:12px;margin:0 0 16px}
+
+/* ── 输入区 ── */
+.box{background:var(--panel);border:1px solid var(--line);border-radius:var(--r);padding:10px;margin-bottom:12px}
+textarea{
+  width:100%;background:transparent;border:0;outline:none;color:var(--fg);
+  font:15px/1.6 inherit;resize:none;min-height:52px;max-height:180px;
+  padding:4px 5px;display:block;
+}
+textarea::placeholder{color:var(--dim2)}
+.actions{display:flex;gap:8px;align-items:center;margin-top:8px}
+.btn{
+  border:0;border-radius:11px;padding:0 18px;min-height:42px;font-size:14.5px;
+  font-weight:700;cursor:pointer;background:linear-gradient(135deg,var(--cyan),#17c4bf);
+  color:#03100e;transition:.15s;white-space:nowrap;
+}
+.btn:active{transform:scale(.97)}
+.btn:disabled{opacity:.45;cursor:default;transform:none}
+.btn.ghost{background:var(--panel2);color:var(--fg);border:1px solid var(--line);font-weight:500}
+.btn.danger{background:#2a1418;color:#ff7b93;border:1px solid #4a1f27;font-weight:600}
+.spacer{flex:1}
+.count{color:var(--dim);font-size:12.5px;white-space:nowrap}
+
+/* ── 工具条 ── */
+.toolbar{display:flex;gap:7px;align-items:center;margin:0 0 12px;flex-wrap:wrap}
+.toolbar .btn{min-height:34px;padding:0 13px;font-size:12.5px;border-radius:9px}
+.chip{
+  font-size:12px;padding:4px 10px;border-radius:8px;background:var(--panel2);
+  border:1px solid var(--line);color:var(--dim);
+}
+.chip b{color:var(--fg);font-weight:600}
+.chip.ok b{color:var(--ok)}
+.chip.bad b{color:var(--red)}
+
+/* ── 列表 ── */
+#list{display:flex;flex-direction:column;gap:9px}
+.card{
+  background:var(--panel);border:1px solid var(--line);border-radius:var(--r);
+  padding:12px;display:flex;gap:11px;position:relative;
+  animation:in .22s ease;
+}
+.card.out{animation:out .18s ease forwards}
+@keyframes in{from{opacity:0;transform:translateY(-6px)}to{opacity:1;transform:none}}
+@keyframes out{to{opacity:0;transform:translateX(24px) scale(.97);margin-bottom:-64px}}
+.card.hit{border-color:#2b3543}
+.card.exact{border-color:#fe2c5566;background:linear-gradient(180deg,#1b1319,#141821)}
+.card.fail{background:#161a1f;border-style:dashed}
+
+.av{
+  width:46px;height:46px;border-radius:50%;flex:none;object-fit:cover;
+  background:var(--panel2);display:block;
+}
+.av.ph{display:flex;align-items:center;justify-content:center;font-size:18px;color:var(--dim2)}
+.card.fail .av{border-radius:11px;font-size:17px}
+
+.body{flex:1;min-width:0}
+.nick{font-weight:650;font-size:15px;display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.badge{font-size:10px;padding:1.5px 6px;border-radius:6px;font-weight:600;flex:none}
+.badge.exact{background:#fe2c5520;color:#ff6b8a;border:1px solid #fe2c5540}
+.badge.verify{background:#25f4ee18;color:var(--cyan);border:1px solid #25f4ee35;font-weight:500}
+.meta2{color:var(--dim);font-size:12.5px;margin-top:3px;word-break:break-all}
+.meta2 .id{color:#a8b3c5}
+.err{color:#ff7b93;font-size:12.5px;margin-top:3px}
+.sig{color:var(--dim2);font-size:12px;margin-top:4px;
+  display:-webkit-box;-webkit-line-clamp:1;-webkit-box-orient:vertical;overflow:hidden}
+
+.links{display:flex;gap:7px;margin-top:9px;flex-wrap:wrap}
+.mini{
+  font-size:12px;padding:5px 11px;border-radius:8px;text-decoration:none;
+  background:var(--panel2);border:1px solid var(--line);color:var(--cyan);
+  cursor:pointer;font-family:inherit;line-height:1.3;
+}
+.mini:active{background:#202634}
+
+.del{
+  position:absolute;top:8px;right:8px;width:28px;height:28px;border-radius:8px;
+  border:0;background:transparent;color:var(--dim2);font-size:17px;line-height:1;
+  cursor:pointer;display:flex;align-items:center;justify-content:center;
+}
+.del:active{background:#2a1418;color:var(--red)}
+
+.empty{text-align:center;color:var(--dim2);padding:44px 0 30px;font-size:13px;line-height:1.9}
+.empty svg{opacity:.28;margin-bottom:10px}
+
+/* ── 提示 ── */
+#toast{
+  position:fixed;left:50%;bottom:28px;transform:translate(-50%,20px);
+  background:#212836;border:1px solid #333d4e;color:var(--fg);
+  padding:10px 18px;border-radius:11px;font-size:13.5px;opacity:0;
+  pointer-events:none;transition:.22s;z-index:99;max-width:88vw;text-align:center;
+  box-shadow:0 8px 24px #0008;
+}
+#toast.show{opacity:1;transform:translate(-50%,0)}
+
+.spin{
+  display:inline-block;width:13px;height:13px;border:2px solid var(--cyan);
+  border-top-color:transparent;border-radius:50%;animation:s .65s linear infinite;
+  vertical-align:-2px;margin-right:6px;
+}
+@keyframes s{to{transform:rotate(360deg)}}
+</style>
+</head>
+<body>
+
+<header><h1><em>抖音号工作台</em></h1></header>
+<p class="hint">输入抖音号后回车；可一次粘贴多个（换行 / 逗号 / 空格分隔）。结果累积保留，点 × 删除查错的。</p>
+
+<div class="box">
+  <textarea id="q" placeholder="douyin&#10;rmrb&#10;xiaomisu7" autocomplete="off" enterkeyhint="done" spellcheck="false"></textarea>
+  <div class="actions">
+    <span class="count" id="count"></span>
+    <span class="spacer"></span>
+    <button class="btn ghost" id="clear">清空</button>
+    <button class="btn" id="go">查询</button>
+  </div>
+</div>
+
+<div class="toolbar">
+  <span class="chip" id="c-all">共 <b>0</b></span>
+  <span class="chip ok" id="c-ok">成功 <b>0</b></span>
+  <span class="chip bad" id="c-bad">失败 <b>0</b></span>
+  <span class="spacer"></span>
+  <button class="btn ghost" id="csv">导出 CSV</button>
+  <button class="btn ghost" id="json">JSON</button>
+</div>
+
+<div id="list"></div>
+<div id="toast"></div>
+
+<script>
+"use strict";
+const KEY = "dys_workbench_v1";
+const $ = s => document.querySelector(s);
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c =>
+  ({ "&":"&amp;", "<":"&lt;", ">":"&gt;", '"':"&quot;", "'":"&#39;" }[c]));
+
+let items = [];          // {id, q, ts, ok, ...}
+let busy = 0;
+
+/* ───────── 存储 ───────── */
+function load() {
+  try {
+    const raw = localStorage.getItem(KEY);
+    items = raw ? JSON.parse(raw) : [];
+    if (!Array.isArray(items)) items = [];
+  } catch { items = []; }
+}
+function save() {
+  try { localStorage.setItem(KEY, JSON.stringify(items)); } catch {}
+}
+
+/* ───────── 渲染 ───────── */
+function fmtNum(n) {
+  n = Number(n) || 0;
+  if (n >= 1e8) return (n / 1e8).toFixed(1).replace(/\.0$/, "") + "亿";
+  if (n >= 1e4) return (n / 1e4).toFixed(1).replace(/\.0$/, "") + "万";
+  return String(n);
+}
+function timeStr(ts) {
+  const d = new Date(ts);
+  return `${String(d.getHours()).padStart(2, "0")}:${String(d.getMinutes()).padStart(2, "0")}`;
+}
+
+function cardHTML(it) {
+  const del = `<button class="del" data-del="${esc(it.id)}" aria-label="删除">×</button>`;
+  if (!it.ok) {
+    return `<div class="card fail" data-id="${esc(it.id)}">
+      <div class="av ph">!</div>
+      <div class="body">
+        <div class="nick">${esc(it.q)}</div>
+        <div class="err">${esc(it.error || "未找到")}</div>
+        <div class="meta2">${timeStr(it.ts)} 记录</div>
+      </div>${del}</div>`;
+  }
+  const exact = it.match === "unique_id" || it.match === "exact" || it.match === "direct";
+  const av = it.avatar
+    ? `<img class="av" src="${esc(it.avatar)}" referrerpolicy="no-referrer" loading="lazy" alt="">`
+    : `<div class="av ph">${esc((it.nickname || "?")[0])}</div>`;
+  const badges = [];
+  if (exact) badges.push(`<span class="badge exact">精确</span>`);
+  if (it.verified) badges.push(`<span class="badge verify">${esc(it.verified.slice(0, 8))}</span>`);
+  return `<div class="card hit ${exact ? "exact" : ""}" data-id="${esc(it.id)}">
+    ${av}
+    <div class="body">
+      <div class="nick">${esc(it.nickname) || "（无昵称）"}${badges.join("")}</div>
+      <div class="meta2">抖音号 <span class="id">${esc(it.unique_id) || "-"}</span>
+        · 粉丝 ${fmtNum(it.follower_count)} · 作品 ${fmtNum(it.aweme_count)}</div>
+      ${it.signature ? `<div class="sig">${esc(it.signature)}</div>` : ""}
+      <div class="links">
+        <a class="mini" href="${esc(it.url)}" target="_blank" rel="noopener">打开主页 ↗</a>
+        <button class="mini" data-copy="${esc(it.url)}">复制链接</button>
+      </div>
+    </div>${del}</div>`;
+}
+
+function render() {
+  const list = $("#list");
+  if (!items.length) {
+    list.innerHTML = `<div class="empty">
+      <svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4">
+        <rect x="3" y="4" width="18" height="16" rx="3"/><path d="M8 10h8M8 14h5"/>
+      </svg><br>还没有记录<br>输入抖音号开始</div>`;
+  } else {
+    list.innerHTML = items.map(cardHTML).join("");
+  }
+  const ok = items.filter(x => x.ok).length;
+  const bad = items.length - ok;
+  $("#c-all").innerHTML = `共 <b>${items.length}</b>`;
+  $("#c-ok").innerHTML = `成功 <b>${ok}</b>`;
+  $("#c-bad").innerHTML = `失败 <b>${bad}</b>`;
+  $("#count").textContent = items.length ? `${items.length} 条记录` : "";
+}
+
+/* ───────── 提示 ───────── */
+let toastTimer;
+function toast(msg) {
+  const t = $("#toast");
+  t.textContent = msg;
+  t.classList.add("show");
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => t.classList.remove("show"), 2000);
+}
+
+/* ───────── 增删 ───────── */
+function pushItem(it) {
+  // 去重：成功的按 sec_uid，失败的按 q
+  const dup = items.findIndex(x =>
+    it.ok ? (x.ok && x.sec_uid && x.sec_uid === it.sec_uid)
+          : (!x.ok && x.q === it.q));
+  if (dup >= 0) {
+    it.ts = items[dup].ts;                 // 保留原始记录时间
+    items.splice(dup, 1);
+    items.unshift(it);
+    save(); render();
+    return false;                          // 表示是更新不是新增
+  }
+  items.unshift(it);
+  save(); render();
+  return true;
+}
+
+function removeItem(id) {
+  const el = document.querySelector(`.card[data-id="${CSS.escape(id)}"]`);
+  const done = () => {
+    items = items.filter(x => x.id !== id);
+    save(); render();
+  };
+  if (el) { el.classList.add("out"); setTimeout(done, 170); }
+  else done();
+}
+
+/* ───────── 解析单个 ───────── */
+async function resolveOne(q) {
+  const r = await fetch("/api/resolve?q=" + encodeURIComponent(q));
+  const d = await r.json();
+  const id = "it_" + Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
+  if (d.ok && d.results && d.results.length) {
+    const h = d.results[0];
+    return {
+      id, q, ts: Date.now(), ok: true,
+      nickname: h.nickname, unique_id: h.unique_id, sec_uid: h.sec_uid,
+      url: h.url, avatar: h.avatar, signature: h.signature,
+      follower_count: h.follower_count, aweme_count: h.aweme_count,
+      verified: h.verified, match: h.match, backend: d.backend, ms: d.ms,
+    };
+  }
+  return {
+    id, q, ts: Date.now(), ok: false,
+    error: d.error || "未找到该抖音号",
+    search_url: d.search_url,
+  };
+}
+
+/* ───────── 批量提交（并发 3） ───────── */
+function parseInput(text) {
+  return [...new Set(
+    text.split(/[\s,;，；、\n\r\t]+/).map(s => s.trim()).filter(Boolean)
+  )];
+}
+
+async function run() {
+  const raw = $("#q").value;
+  const list = parseInput(raw);
+  if (!list.length) { toast("先输入抖音号"); return; }
+
+  const btn = $("#go");
+  btn.disabled = true;
+  const total = list.length;
+  let done = 0, added = 0;
+
+  btn.innerHTML = `<span class="spin"></span>${done}/${total}`;
+
+  const queue = [...list];
+  const worker = async () => {
+    while (queue.length) {
+      const q = queue.shift();
+      try {
+        const it = await resolveOne(q);
+        if (pushItem(it)) added++;
+      } catch (e) {
+        pushItem({ id: "it_" + Date.now().toString(36) + Math.random().toString(36).slice(2, 7),
+                   q, ts: Date.now(), ok: false, error: "请求失败：" + e.message });
+      }
+      done++;
+      btn.innerHTML = `<span class="spin"></span>${done}/${total}`;
+    }
+  };
+  await Promise.all(Array.from({ length: Math.min(3, total) }, worker));
+
+  btn.disabled = false;
+  btn.textContent = "查询";
+  $("#q").value = "";
+  resize();
+  toast(total === 1
+    ? (added ? "已添加" : "已更新该记录")
+    : `完成 ${total} 个（新增 ${added}）`);
+}
+
+/* ───────── 导出 ───────── */
+function download(name, content, type) {
+  const blob = new Blob([content], { type });
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(blob);
+  a.download = name;
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 3000);
+}
+function exportCSV() {
+  if (!items.length) { toast("没有记录"); return; }
+  const head = ["抖音号", "昵称", "unique_id", "sec_uid", "主页链接",
+                "粉丝", "作品", "认证", "状态", "备注", "时间"];
+  const esc2 = v => `"${String(v ?? "").replace(/"/g, '""')}"`;
+  const rows = items.map(it => it.ok
+    ? [it.q, it.nickname, it.unique_id, it.sec_uid, it.url,
+       it.follower_count, it.aweme_count, it.verified, "成功", "", new Date(it.ts).toLocaleString()]
+    : [it.q, "", "", "", "", "", "", "", "失败", it.error, new Date(it.ts).toLocaleString()]
+  ).map(r => r.map(esc2).join(","));
+  download(`douyin_${Date.now()}.csv`,
+    "\ufeff" + [head.map(esc2).join(","), ...rows].join("\r\n"),
+    "text/csv;charset=utf-8");
+  toast("CSV 已导出");
+}
+function exportJSON() {
+  if (!items.length) { toast("没有记录"); return; }
+  download(`douyin_${Date.now()}.json`, JSON.stringify(items, null, 2), "application/json");
+  toast("JSON 已导出");
+}
+
+/* ───────── 事件 ───────── */
+document.addEventListener("click", async e => {
+  const d = e.target.closest("[data-del]");
+  if (d) { removeItem(d.dataset.del); return; }
+  const c = e.target.closest("[data-copy]");
+  if (c) {
+    const url = c.dataset.copy;
+    try { await navigator.clipboard.writeText(url); toast("链接已复制"); }
+    catch { toast(url); }
+  }
+});
+
+$("#go").addEventListener("click", run);
+$("#csv").addEventListener("click", exportCSV);
+$("#json").addEventListener("click", exportJSON);
+$("#clear").addEventListener("click", () => {
+  if (!items.length) return;
+  if (confirm(`确定清空全部 ${items.length} 条记录？`)) {
+    items = []; save(); render(); toast("已清空");
+  }
+});
+
+const ta = $("#q");
+function resize() { ta.style.height = "auto"; ta.style.height = Math.min(ta.scrollHeight, 180) + "px"; }
+ta.addEventListener("input", resize);
+
+// Ctrl/Cmd+Enter 或单行回车提交
+ta.addEventListener("keydown", e => {
+  if (e.key === "Enter" && !e.shiftKey && !e.isComposing) {
+    const multi = ta.value.includes("\n");
+    if (!multi) { e.preventDefault(); run(); }
+    else if (e.ctrlKey || e.metaKey) { e.preventDefault(); run(); }
+  }
+});
+
+/* ───────── 启动 ───────── */
+load(); render(); resize();
+</script>
+</body>
+</html>
